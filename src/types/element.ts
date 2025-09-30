@@ -41,7 +41,10 @@ export type FormField =
   | NumberFormField
   | SelectFormField
   | ColorFormField
-  | CheckboxFormField;
+  | CheckboxFormField
+  | SizeFormField
+  | SpacingFormField
+  | ToggleGroupFormField;
 
 /**
  * フォームフィールドの共通プロパティ
@@ -62,6 +65,7 @@ interface BaseFormField {
  */
 export interface TextFormField extends BaseFormField {
   type: "text";
+  /** プレースホルダーテキスト */
   placeholder?: string;
 }
 
@@ -70,7 +74,9 @@ export interface TextFormField extends BaseFormField {
  */
 export interface TextareaFormField extends BaseFormField {
   type: "textarea";
+  /** プレースホルダーテキスト */
   placeholder?: string;
+  /** 表示行数（デフォルト: 4） */
   rows?: number;
 }
 
@@ -79,8 +85,11 @@ export interface TextareaFormField extends BaseFormField {
  */
 export interface NumberFormField extends BaseFormField {
   type: "number";
+  /** 最小値制約 */
   min?: number;
+  /** 最大値制約 */
   max?: number;
+  /** ステップ値（増減単位） */
   step?: number;
 }
 
@@ -89,6 +98,7 @@ export interface NumberFormField extends BaseFormField {
  */
 export interface SelectFormField extends BaseFormField {
   type: "select";
+  /** 選択肢リスト（必須） */
   options: Array<{ value: string; label: string }>;
 }
 
@@ -104,4 +114,52 @@ export interface ColorFormField extends BaseFormField {
  */
 export interface CheckboxFormField extends BaseFormField {
   type: "checkbox";
+}
+
+/**
+ * サイズ入力フィールド（数値 + 単位 + プリセット）
+ */
+export interface SizeFormField extends BaseFormField {
+  type: "size";
+  /** デフォルト単位（例: "px", "rem", "%"） */
+  defaultUnit?: string;
+  /** 選択可能な単位リスト（例: ["px", "rem", "em", "%", "vh", "vw", "auto"]） */
+  units?: string[];
+  /** プリセット値（例: [{ label: "Auto", value: "auto" }]） */
+  presets?: Array<{ label: string; value: string }>;
+  /** 最小値 */
+  min?: number;
+  /** 最大値 */
+  max?: number;
+  /** スライダー表示の有無（将来実装） */
+  showSlider?: boolean;
+}
+
+/**
+ * スペーシング入力フィールド（4方向の余白設定）
+ */
+export interface SpacingFormField extends BaseFormField {
+  type: "spacing";
+  /** デフォルト単位（例: "rem", "px"） */
+  defaultUnit?: string;
+  /** 選択可能な単位リスト */
+  units?: string[];
+  /** 個別設定を許可するか（デフォルト: true） */
+  allowIndividual?: boolean;
+}
+
+/**
+ * トグルグループフィールド（アイコンベースの選択）
+ */
+export interface ToggleGroupFormField extends BaseFormField {
+  type: "toggle-group";
+  /** 選択肢リスト（必須） */
+  options: Array<{
+    /** 設定値 */
+    value: string;
+    /** アイコン名（Lucide Reactのアイコン名） */
+    icon: string;
+    /** ツールチップテキスト */
+    tooltip?: string;
+  }>;
 }

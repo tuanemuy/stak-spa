@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
+import { CheckboxInput } from "@/components/builder/form-fields/CheckboxInput";
+import { ColorInput } from "@/components/builder/form-fields/ColorInput";
+import { SizeInput } from "@/components/builder/form-fields/SizeInput";
+import { SpacingInput } from "@/components/builder/form-fields/SpacingInput";
+import { ToggleGroupInput } from "@/components/builder/form-fields/ToggleGroupInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -236,33 +241,48 @@ const PropertyForm = ({
             )}
 
             {field.type === "color" && (
-              <div className="flex gap-2">
-                <Input
-                  id={field.name}
-                  type="color"
-                  value={(currentValue as string) || "#000000"}
-                  onChange={(e) => handleChange(field, e.target.value)}
-                  className="h-10 w-20"
-                />
-                <Input
-                  type="text"
-                  value={(currentValue as string) || ""}
-                  onChange={(e) => handleChange(field, e.target.value)}
-                  className="flex-1"
-                />
-              </div>
+              <ColorInput
+                value={(currentValue as string) || "#000000"}
+                onChange={(value) => handleChange(field, value)}
+              />
             )}
 
             {field.type === "checkbox" && (
-              <div className="flex items-center gap-2">
-                <input
-                  id={field.name}
-                  type="checkbox"
-                  checked={(currentValue as boolean) || false}
-                  onChange={(e) => handleChange(field, e.target.checked)}
-                  className="h-4 w-4"
-                />
-              </div>
+              <CheckboxInput
+                id={field.name}
+                value={(currentValue as boolean) || false}
+                onChange={(value) => handleChange(field, value)}
+              />
+            )}
+
+            {field.type === "size" && (
+              <SizeInput
+                value={(currentValue as string) || ""}
+                onChange={(value) => handleChange(field, value)}
+                defaultUnit={field.defaultUnit}
+                units={field.units}
+                presets={field.presets}
+                min={field.min}
+                max={field.max}
+              />
+            )}
+
+            {field.type === "spacing" && (
+              <SpacingInput
+                value={(currentValue as string) || "0"}
+                onChange={(value) => handleChange(field, value)}
+                defaultUnit={field.defaultUnit}
+                units={field.units}
+                allowIndividual={field.allowIndividual}
+              />
+            )}
+
+            {field.type === "toggle-group" && (
+              <ToggleGroupInput
+                value={(currentValue as string) || ""}
+                onChange={(value) => handleChange(field, value)}
+                options={field.options}
+              />
             )}
           </div>
         );
