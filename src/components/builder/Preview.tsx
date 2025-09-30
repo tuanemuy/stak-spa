@@ -160,14 +160,14 @@ const PreviewNode = memo(
       },
     });
 
-    // ドロップ機能（子要素を持てる場合のみ）
+    // ドロップ機能（子要素を持てる場合のみ、かつ自分自身をドラッグ中でない場合のみ）
     const { setNodeRef: setDropRef, isOver } = useDroppable({
       id: `node-drop-${nodeId}`,
       data: {
         parentId: nodeId,
         index: node?.children.length || 0,
       },
-      disabled: !element?.allowChildren,
+      disabled: !element?.allowChildren || isDragging,
     });
 
     // propsの解決をメモ化
@@ -192,14 +192,21 @@ const PreviewNode = memo(
       // biome-ignore lint/a11y/useSemanticElements: This is a drag-and-drop container that needs flexible styling
       <div
         ref={(el) => {
-          setDragRef(el);
-          if (element.allowChildren) setDropRef(el);
+          if (el) {
+            setDragRef(el);
+            if (element.allowChildren) {
+              setDropRef(el);
+            }
+          }
         }}
         {...listeners}
         {...attributes}
-        className={`relative w-full cursor-move transition-opacity ${
+        className={`relative w-full transition-all ${
           isSelected ? "ring-2 ring-primary ring-offset-2" : ""
-        } ${isOver ? "bg-primary/10" : ""} ${isDragging ? "opacity-30" : ""}`}
+        } ${isOver ? "bg-primary/10" : ""} ${isDragging ? "opacity-50" : ""}`}
+        style={{
+          cursor: "pointer",
+        }}
         role="button"
         tabIndex={0}
         onClick={(e) => {
@@ -255,11 +262,17 @@ const PreviewNode = memo(
     const prevNode = prevProps.nodes.get(prevProps.nodeId);
     const nextNode = nextProps.nodes.get(nextProps.nodeId);
 
+    // 深い比較: ノードの内容が実際に変わったかチェック
+    const nodeChanged =
+      prevNode !== nextNode ||
+      prevNode?.children.join(",") !== nextNode?.children.join(",") ||
+      JSON.stringify(prevNode?.props) !== JSON.stringify(nextNode?.props);
+
     return (
       prevProps.nodeId === nextProps.nodeId &&
       prevProps.currentBreakpoint === nextProps.currentBreakpoint &&
       prevProps.selectedNodeId === nextProps.selectedNodeId &&
-      prevNode === nextNode
+      !nodeChanged
     );
   },
 );

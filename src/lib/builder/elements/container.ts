@@ -12,6 +12,7 @@ const containerPropsSchema = z.object({
     .enum(["start", "center", "end", "between", "around", "evenly"])
     .default("start"),
   alignItems: z.enum(["start", "center", "end", "stretch"]).default("stretch"),
+  gridTemplateColumns: z.number().min(1).max(12).default(3),
   gap: z.string().default("1rem"),
 
   // サイズ
@@ -71,6 +72,8 @@ export const containerElement: ElementDefinition<ContainerProps> = {
           { value: "row", label: "横（Row）" },
           { value: "column", label: "縦（Column）" },
         ],
+        showIf: (props: unknown) =>
+          (props as ContainerProps).display === "flex",
       },
       {
         type: "select",
@@ -85,6 +88,8 @@ export const containerElement: ElementDefinition<ContainerProps> = {
           { value: "around", label: "周囲（Around）" },
           { value: "evenly", label: "均等（Evenly）" },
         ],
+        showIf: (props: unknown) =>
+          (props as ContainerProps).display === "flex",
       },
       {
         type: "select",
@@ -97,6 +102,19 @@ export const containerElement: ElementDefinition<ContainerProps> = {
           { value: "end", label: "終了（End）" },
           { value: "stretch", label: "伸縮（Stretch）" },
         ],
+        showIf: (props: unknown) =>
+          (props as ContainerProps).display === "flex",
+      },
+      {
+        type: "number",
+        name: "gridTemplateColumns",
+        label: "カラム数",
+        responsive: true,
+        min: 1,
+        max: 12,
+        step: 1,
+        showIf: (props: unknown) =>
+          (props as ContainerProps).display === "grid",
       },
       {
         type: "size",
@@ -106,6 +124,9 @@ export const containerElement: ElementDefinition<ContainerProps> = {
         defaultUnit: "rem",
         units: ["px", "rem", "em"],
         min: 0,
+        showIf: (props: unknown) =>
+          (props as ContainerProps).display === "flex" ||
+          (props as ContainerProps).display === "grid",
       },
 
       // サイズ設定

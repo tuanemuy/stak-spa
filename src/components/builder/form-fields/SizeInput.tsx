@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,35 +38,36 @@ export function SizeInput({
   min,
   max,
 }: SizeInputProps) {
-  // 内部状態
-  const [state, setState] = useState<SizeInputState>(() =>
-    parseSizeInputState(value, defaultUnit),
-  );
+  // 現在の状態を外部値からパース
+  const state = parseSizeInputState(value, defaultUnit);
 
   // 数値モードの履歴を保持（キーワード→数値復帰用）
   const lastNumericRef = useRef<{ value: string; unit: string }>({
-    value: "0",
+    value: "1.5",
     unit: defaultUnit,
   });
 
-  // 外部からの値変更を反映
-  useEffect(() => {
-    setState(parseSizeInputState(value, defaultUnit));
-  }, [value, defaultUnit]);
-
   // 数値モードの場合、履歴を更新
   useEffect(() => {
-    if (state.mode === "numeric") {
+    if (state.mode === "numeric" && state.value) {
       lastNumericRef.current = { value: state.value, unit: state.unit };
     }
   }, [state]);
 
   const isInKeywordMode = state.mode === "keyword";
+  const showUnitSelector = units.length > 1;
 
   const handleValueChange = (newValue: string) => {
     if (state.mode !== "numeric") return;
 
-    // 数値バリデーション
+    // 空文字列は許可（削除操作）
+    if (newValue === "") {
+      const updated: SizeInputState = { ...state, value: "" };
+      onChange(formatSizeInputState(updated));
+      return;
+    }
+
+    // 数値バリデーション（数値として解釈できる場合のみ）
     const numValue = Number.parseFloat(newValue);
     if (!Number.isNaN(numValue)) {
       if (min !== undefined && numValue < min) return;
@@ -74,7 +75,6 @@ export function SizeInput({
     }
 
     const updated: SizeInputState = { ...state, value: newValue };
-    setState(updated);
     onChange(formatSizeInputState(updated));
   };
 
@@ -83,37 +83,34 @@ export function SizeInput({
 
     // "unitless" は空文字列として扱う
     const actualUnit = newUnit === "unitless" ? "" : newUnit;
-    const updated: SizeInputState = { ...state, unit: actualUnit };
-    setState(updated);
+    const updated: SizeInputState = {
+      ...state,
+      unit: actualUnit,
+      // 値が空の場合は最後の数値を復元
+      value: state.value || lastNumericRef.current.value,
+    };
     onChange(formatSizeInputState(updated));
   };
 
   const handlePresetClick = (presetValue: string) => {
     // プリセット選択 → キーワードモードに切り替え
     if (isKeywordValue(presetValue)) {
-      const keywordState: SizeInputState = {
-        mode: "keyword",
-        value: presetValue,
-        lastNumeric: lastNumericRef.current,
-      };
-      setState(keywordState);
       onChange(presetValue);
     } else {
       // プリセットが数値の場合（例: "100%"）
       onChange(presetValue);
-      setState(parseSizeInputState(presetValue, defaultUnit));
     }
   };
 
   const handleSwitchToNumeric = () => {
     // キーワードモード → 数値モードに復帰
     if (state.mode === "keyword") {
+      const lastNumeric = state.lastNumeric || lastNumericRef.current;
       const numericState: SizeInputState = {
         mode: "numeric",
-        value: state.lastNumeric.value,
-        unit: state.lastNumeric.unit,
+        value: lastNumeric.value,
+        unit: lastNumeric.unit,
       };
-      setState(numericState);
       onChange(formatSizeInputState(numericState));
     }
   };
@@ -146,29 +143,35 @@ export function SizeInput({
           onChange={(e) => handleValueChange(e.target.value)}
           onClick={handleSwitchToNumeric}
           readOnly={isInKeywordMode}
-          className="flex-1 cursor-pointer"
+          className={showUnitSelector ? "flex-1 cursor-pointer" : "flex-1"}
           placeholder={isInKeywordMode ? state.value : undefined}
         />
 
-        {/* 単位セレクター */}
-        <Select
-          value={
-            isInKeywordMode ? "—" : state.unit === "" ? "unitless" : state.unit
-          }
-          onValueChange={handleUnitChange}
-          disabled={isInKeywordMode}
-        >
-          <SelectTrigger className="w-24" onClick={handleSwitchToNumeric}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {units.map((unit) => (
-              <SelectItem key={unit} value={unit}>
-                {unit === "unitless" ? "-" : unit}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* 単位セレクター（複数単位がある場合のみ表示） */}
+        {showUnitSelector && (
+          <Select
+            value={
+              isInKeywordMode
+                ? "—"
+                : state.unit === ""
+                  ? "unitless"
+                  : state.unit
+            }
+            onValueChange={handleUnitChange}
+            disabled={isInKeywordMode}
+          >
+            <SelectTrigger className="w-24" onClick={handleSwitchToNumeric}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {units.map((unit) => (
+                <SelectItem key={unit} value={unit}>
+                  {unit === "unitless" ? "-" : unit}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
     </div>
   );

@@ -90,9 +90,18 @@ export const validateNodeMove = (
     return err(new Error(`Node ${nodeId} not found`));
   }
 
+  // 自分自身に移動しようとしていないか
+  if (newParentId === nodeId) {
+    return err(new Error("Cannot move node to itself"));
+  }
+
   // 自分自身の子孫に移動しようとしていないか
   if (newParentId && isDescendantOf(nodes, newParentId, nodeId)) {
-    return err(new Error("Cannot move node to its own descendant"));
+    return err(
+      new Error(
+        `Cannot move node ${nodeId} to its own descendant ${newParentId}`,
+      ),
+    );
   }
 
   // 親が子を持てるかどうか
@@ -113,23 +122,68 @@ export const validateNodeMove = (
 
 /**
  * Nodeの順序を再計算
+ * 指定された親の子ノード全体のorder値を0, 1, 2...と連番で再割り当て
+ * また、親ノードのchildren配列も実際の子ノードと同期させる
  */
 export const reorderChildren = (
   nodes: Map<string, Node>,
   parentId: string | null,
 ): Map<string, Node> => {
+  // 指定された親の子ノードを取得してソート
   const children = Array.from(nodes.values())
     .filter((node) => node.parentId === parentId)
     .sort((a, b) => a.order - b.order);
 
   const updated = new Map(nodes);
 
+  // 順序を0から連番で再割り当て
   children.forEach((child, index) => {
-    updated.set(child.id, {
-      ...child,
-      order: index,
-    });
+    const currentNode = updated.get(child.id);
+    if (currentNode) {
+      updated.set(child.id, {
+        ...currentNode,
+        order: index,
+      });
+    }
   });
+
+  // 親ノードのchildren配列を実際の子ノードのIDリストと同期
+  if (parentId !== null) {
+    const parent = updated.get(parentId);
+    if (parent) {
+      const actualChildIds = children.map((c) => c.id);
+      // children配列を実際の子ノードと一致させる
+      updated.set(parentId, {
+        ...parent,
+        children: actualChildIds,
+      });
+    }
+  }
+
+  // 整合性チェック（開発環境のみ）
+  if (process.env.NODE_ENV === "development" && parentId !== null) {
+    const parent = updated.get(parentId);
+    if (parent) {
+      const childIds = children.map((c) => c.id);
+      const parentChildren = parent.children;
+
+      // 長さチェック
+      if (parentChildren.length !== childIds.length) {
+        console.warn(
+          `Parent ${parentId} children array length mismatch: ${parentChildren.length} vs ${childIds.length}`,
+        );
+      }
+
+      // 内容チェック
+      for (let i = 0; i < childIds.length; i++) {
+        if (parentChildren[i] !== childIds[i]) {
+          console.warn(
+            `Parent ${parentId} children array mismatch at index ${i}: ${parentChildren[i]} vs ${childIds[i]}`,
+          );
+        }
+      }
+    }
+  }
 
   return updated;
 };

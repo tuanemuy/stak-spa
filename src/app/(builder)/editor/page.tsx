@@ -1,11 +1,20 @@
 "use client";
 
-import { DndContext, type DragEndEvent, DragOverlay } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { useEffect, useState } from "react";
 import { ElementPalette } from "@/components/builder/ElementPalette";
 import { Preview } from "@/components/builder/Preview";
 import { PropertyEditor } from "@/components/builder/PropertyEditor";
 import { getElement } from "@/lib/builder/elements/registry";
+import { isDescendantOf } from "@/lib/builder/nodes/tree";
 import { useBuilderStore } from "@/lib/builder/store/useBuilderStore";
 import type { DraggableElement, DraggableNode } from "@/types";
 
@@ -16,6 +25,15 @@ export default function EditorPage() {
     DraggableElement | DraggableNode | null
   >(null);
   const [mounted, setMounted] = useState(false);
+
+  // ドラッグセンサーの設定: 8px以上の移動でドラッグ開始
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+  );
 
   // クライアントサイドでのみマウント（ハイドレーションエラー回避）
   useEffect(() => {
@@ -34,6 +52,7 @@ export default function EditorPage() {
 
     if (!over) {
       setActiveId(null);
+      setActiveData(null);
       return;
     }
 
@@ -47,6 +66,7 @@ export default function EditorPage() {
 
     if (!activeData || !overData) {
       setActiveId(null);
+      setActiveData(null);
       return;
     }
 
@@ -56,6 +76,25 @@ export default function EditorPage() {
     }
     // 既存ノードのドラッグ → ノード移動
     else if (activeData.type === "node") {
+      // 自分自身へのドロップを防止
+      if (activeData.nodeId === overData.parentId) {
+        console.warn("Cannot drop node onto itself");
+        setActiveId(null);
+        setActiveData(null);
+        return;
+      }
+
+      // 自分自身の子孫へのドロップを防止
+      if (
+        overData.parentId &&
+        isDescendantOf(nodes, overData.parentId, activeData.nodeId)
+      ) {
+        console.warn("Cannot drop node onto its own descendant");
+        setActiveId(null);
+        setActiveData(null);
+        return;
+      }
+
       moveNode(activeData.nodeId, overData.parentId, overData.index);
     }
 
@@ -86,6 +125,8 @@ export default function EditorPage() {
 
   return (
     <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}

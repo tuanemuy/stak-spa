@@ -58,6 +58,12 @@ interface BaseFormField {
    * - false: 全ブレークポイントで共通の値を使用（デフォルト）
    */
   responsive?: boolean;
+  /**
+   * フィールドを表示する条件を判定する関数
+   * - 現在のpropsを受け取り、表示すべき場合はtrue、非表示の場合はfalseを返す
+   * - 未定義の場合は常に表示
+   */
+  showIf?: (props: unknown) => boolean;
 }
 
 /**
@@ -131,6 +137,8 @@ export interface SizeFormField extends BaseFormField {
   min?: number;
   /** 最大値 */
   max?: number;
+  /** ステップ値（増減単位） */
+  step?: number;
   /** スライダー表示の有無（将来実装） */
   showSlider?: boolean;
 }

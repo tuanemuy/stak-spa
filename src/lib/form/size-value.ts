@@ -32,12 +32,18 @@ export interface SizeValue {
  * 例: "100px", "1.5rem", "auto", "50%", "100"
  */
 const SIZE_REGEX =
-  /^(-?[\d.]+)([a-z%]*)$|^(auto|fit-content|min-content|max-content)$/i;
+  /^(-?[\d.]+)([a-z%]*)$|^(auto|normal|fit-content|min-content|max-content)$/i;
 
 /**
  * キーワード値のリスト
  */
-const KEYWORD_VALUES = ["auto", "fit-content", "min-content", "max-content"];
+const KEYWORD_VALUES = [
+  "auto",
+  "normal",
+  "fit-content",
+  "min-content",
+  "max-content",
+];
 
 /**
  * CSS値文字列をパース
@@ -71,6 +77,18 @@ export function parseSizeInputState(
   input: string,
   defaultUnit = "px",
 ): SizeInputState {
+  // "unitless"は特殊な識別子で、実際のCSS単位は空文字
+  const actualDefaultUnit = defaultUnit === "unitless" ? "" : defaultUnit;
+
+  // 空文字列の場合は空の数値モードとして扱う
+  if (!input || input.trim() === "") {
+    return {
+      mode: "numeric",
+      value: "",
+      unit: actualDefaultUnit,
+    };
+  }
+
   const parsed = parseSizeValue(input);
 
   // キーワード値の場合
@@ -78,7 +96,8 @@ export function parseSizeInputState(
     return {
       mode: "keyword",
       value: parsed.value,
-      lastNumeric: { value: "0", unit: defaultUnit },
+      // デフォルトの数値モード値として適切な値を設定
+      lastNumeric: { value: "1.5", unit: actualDefaultUnit },
     };
   }
 
@@ -86,7 +105,7 @@ export function parseSizeInputState(
   return {
     mode: "numeric",
     value: parsed.value,
-    unit: parsed.unit || defaultUnit,
+    unit: parsed.unit || actualDefaultUnit,
   };
 }
 
@@ -110,6 +129,10 @@ export function formatSizeValue(size: SizeValue): string {
 export function formatSizeInputState(state: SizeInputState): string {
   if (state.mode === "keyword") {
     return state.value;
+  }
+  // 数値が空の場合は空文字列を返す（無効なCSS値を防ぐ）
+  if (!state.value || state.value.trim() === "") {
+    return "";
   }
   return `${state.value}${state.unit}`;
 }

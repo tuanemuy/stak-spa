@@ -58,9 +58,12 @@ const DraggableElement = ({ element }: DraggableElementProps) => {
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`cursor-grab rounded-md border bg-card p-3 hover:border-primary ${
+      className={`rounded-md border bg-card p-3 hover:border-primary ${
         isDragging ? "opacity-50" : ""
       }`}
+      style={{
+        cursor: isDragging ? "grabbing" : "grab",
+      }}
     >
       <div className="flex items-center gap-2">
         {element.icon && <span className="text-xl">{element.icon}</span>}

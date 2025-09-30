@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from "react";
+import { type FC, type ReactNode, Children } from "react";
 import type { ContainerProps } from "@/lib/builder/elements/container";
 
 interface ContainerElementProps extends ContainerProps {
@@ -10,6 +10,7 @@ export const ContainerElement: FC<ContainerElementProps> = ({
   flexDirection,
   justifyContent,
   alignItems,
+  gridTemplateColumns,
   gap,
   width,
   height,
@@ -38,6 +39,8 @@ export const ContainerElement: FC<ContainerElementProps> = ({
     stretch: "stretch",
   };
 
+  const isEmpty = !children || Children.count(children) === 0;
+
   return (
     <div
       style={{
@@ -46,10 +49,14 @@ export const ContainerElement: FC<ContainerElementProps> = ({
         justifyContent:
           display === "flex" ? justifyContentMap[justifyContent] : undefined,
         alignItems: display === "flex" ? alignItemsMap[alignItems] : undefined,
+        gridTemplateColumns:
+          display === "grid"
+            ? `repeat(${gridTemplateColumns}, 1fr)`
+            : undefined,
         gap: display === "flex" || display === "grid" ? gap : undefined,
         width,
         height,
-        minHeight,
+        minHeight: isEmpty ? "80px" : minHeight,
         padding,
         margin,
         backgroundColor,
@@ -57,9 +64,31 @@ export const ContainerElement: FC<ContainerElementProps> = ({
         borderColor,
         borderStyle: borderWidth !== "0" ? "solid" : undefined,
         borderRadius,
+        position: "relative",
       }}
     >
-      {children}
+      {isEmpty ? (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#94a3b8",
+            fontSize: "0.875rem",
+            fontStyle: "italic",
+            pointerEvents: "none",
+            border: "2px dashed #cbd5e1",
+            borderRadius: borderRadius || "4px",
+            backgroundColor: "#f8fafc",
+          }}
+        >
+          エレメントをドロップ
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 };

@@ -167,9 +167,22 @@ const PropertyForm = ({
 
   if (!element) return null;
 
+  // showIfの評価用に、全フィールドの現在値を解決したオブジェクトを作成
+  const resolvedProps = Object.fromEntries(
+    element.formDefinition.fields.map((field) => [
+      field.name,
+      getCurrentValue(field),
+    ]),
+  );
+
   return (
     <form className="space-y-4">
       {element.formDefinition.fields.map((field) => {
+        // showIfが定義されている場合、条件を評価して非表示にする
+        if (field.showIf && !field.showIf(resolvedProps)) {
+          return null;
+        }
+
         const currentValue = getCurrentValue(field);
         const valueSource = getValueSource(field);
 

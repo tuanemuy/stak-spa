@@ -126,18 +126,32 @@ CSS寸法値の入力（width, height, fontSize, borderWidth等）
    - 直前に使用していた数値+単位の組み合わせを復元
    - 履歴がない場合はデフォルト値（例: `0px`）を設定
 
-4. **状態管理**
+4. **空文字・無効値の扱い**
+   - **入力フィールドで全削除（空文字）した場合**:
+     - 値として空文字列`""`を出力する
+     - 再編集時は最後に使用した単位を保持（ユーザビリティ向上）
+   - **外部から空文字列が渡された場合**:
+     - 数値モードとして扱い、`value: ""`, `unit: defaultUnit`の状態にする
+     - 入力フィールドには何も表示しない（プレースホルダーのみ）
+   - **フォーマット時の挙動**:
+     - 数値が空文字の場合、単位を含めず空文字列`""`を返す
+     - これによりCSSの無効値を防ぐ
+
+5. **状態管理**
    ```typescript
    type SizeInputState =
-     | { mode: "numeric"; value: number; unit: string; lastNumeric?: { value: number; unit: string } }
-     | { mode: "keyword"; value: string; lastNumeric: { value: number; unit: string } };
+     | { mode: "numeric"; value: string; unit: string }
+     | { mode: "keyword"; value: string; lastNumeric: { value: string; unit: string } };
    ```
+   - `value`: 数値モードでは数値文字列（空文字列も許容）
    - `lastNumeric`: キーワード→数値モード復帰時の値を保持
 
 **特記事項**
 - キーワード値は自由入力不可、プリセット選択のみ
 - "unitless"を単位として指定可能（line-height等の無単位値用）
   - 単位セレクターでの表示ラベルは「-」
+- 単位が1つだけの場合、単位セレクターは非表示になる
+  - これにより`line-height`など単位なし数値専用のUIを提供可能
 - `presets`が空の場合、キーワードモードは利用不可（常に数値モード）
 
 **UI例**
@@ -349,10 +363,11 @@ interface BaseFormField {
 | プロパティ名 | 入力タイプ | レスポンシブ | 備考 |
 |------------|-----------|------------|------|
 | display | select | ❌ | 選択肢: block, flex, grid |
-| flexDirection | select | ✅ | 選択肢: row, column |
-| justifyContent | select | ✅ | 選択肢: start, center, end, between, around, evenly |
-| alignItems | select | ✅ | 選択肢: start, center, end, stretch |
-| gap | size | ✅ | 単位: px, rem, em |
+| flexDirection | select | ✅ | 選択肢: row, column / display=flex時のみ表示 |
+| justifyContent | select | ✅ | 選択肢: start, center, end, between, around, evenly / display=flex時のみ表示 |
+| alignItems | select | ✅ | 選択肢: start, center, end, stretch / display=flex時のみ表示 |
+| gridTemplateColumns | number | ✅ | カラム数（1-12） / display=grid時のみ表示 / 等幅カラムを生成 |
+| gap | size | ✅ | 単位: px, rem, em / display=flex,grid時のみ表示 |
 | width | size | ✅ | 単位: px, rem, %, vw, auto / プリセット: Auto, Full |
 | height | size | ✅ | 単位: px, rem, %, vh, auto / プリセット: Auto |
 | minHeight | size | ✅ | 単位: px, rem, vh |
@@ -370,7 +385,7 @@ interface BaseFormField {
 | content | textarea | ❌ | 行数: 4 |
 | fontSize | size | ✅ | 単位: px, rem, em |
 | fontWeight | select | ❌ | 選択肢: 300, 400, 500, 600, 700, 800 |
-| lineHeight | size | ✅ | 単位: unitless, px, rem |
+| lineHeight | size | ✅ | 単位: unitless のみ / プリセット: Normal<br>※CSSベストプラクティスに従い単位なし数値を使用 |
 | textAlign | toggle-group | ✅ | アイコン: AlignLeft, AlignCenter, AlignRight, AlignJustify |
 | color | color | ❌ | - |
 | padding | spacing | ✅ | 単位: px, rem, em / 個別設定可 |

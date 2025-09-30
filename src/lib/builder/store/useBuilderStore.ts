@@ -56,11 +56,13 @@ export const useBuilderStore = create<BuilderStore>((set, get) => ({
 
     // 挿入位置を決定
     let order = 0;
-    if (parentId) {
-      const siblings = Array.from(nodes.values()).filter(
-        (n) => n.parentId === parentId,
-      );
-      order = index !== undefined ? index : siblings.length;
+    if (parentId !== null) {
+      const parent = nodes.get(parentId);
+      if (!parent) {
+        console.error(`Parent node ${parentId} not found`);
+        return;
+      }
+      order = index !== undefined ? index : parent.children.length;
     } else {
       const rootNodes = Array.from(nodes.values()).filter(
         (n) => n.parentId === null,
@@ -80,18 +82,42 @@ export const useBuilderStore = create<BuilderStore>((set, get) => ({
     updatedNodes.set(newNode.id, newNode);
 
     // 親の children を更新
-    if (parentId) {
+    if (parentId !== null) {
       const parent = updatedNodes.get(parentId);
       if (parent) {
-        updatedNodes.set(parentId, {
-          ...parent,
-          children: [...parent.children, newNode.id],
-        });
+        const newChildren = [...parent.children];
+        // 重複チェック
+        if (!newChildren.includes(newNode.id)) {
+          newChildren.splice(order, 0, newNode.id);
+          updatedNodes.set(parentId, {
+            ...parent,
+            children: newChildren,
+          });
+        }
       }
     }
 
     // 順序を再計算
     const reordered = reorderChildren(updatedNodes, parentId);
+
+    // 整合性チェック（開発環境のみ）
+    if (process.env.NODE_ENV === "development") {
+      const addedNode = reordered.get(newNode.id);
+      if (!addedNode) {
+        console.error(`CRITICAL: Node ${newNode.id} disappeared after add`);
+        return;
+      }
+
+      if (parentId !== null) {
+        const parent = reordered.get(parentId);
+        if (parent && !parent.children.includes(newNode.id)) {
+          console.error(
+            `CRITICAL: Node ${newNode.id} not in parent's children array`,
+          );
+          return;
+        }
+      }
+    }
 
     set({ nodes: reordered, selectedNodeId: newNode.id });
   },
@@ -182,12 +208,13 @@ export const useBuilderStore = create<BuilderStore>((set, get) => ({
     }
 
     const updatedNodes = new Map(nodes);
+    const parentId = node.parentId;
 
     // 親の children から削除
-    if (node.parentId) {
-      const parent = updatedNodes.get(node.parentId);
+    if (parentId !== null) {
+      const parent = updatedNodes.get(parentId);
       if (parent) {
-        updatedNodes.set(node.parentId, {
+        updatedNodes.set(parentId, {
           ...parent,
           children: parent.children.filter((id) => id !== nodeId),
         });
@@ -198,14 +225,17 @@ export const useBuilderStore = create<BuilderStore>((set, get) => ({
     const deleteRecursive = (id: string) => {
       const n = updatedNodes.get(id);
       if (n) {
-        n.children.forEach(deleteRecursive);
+        // 子ノードを先に削除
+        for (const childId of n.children) {
+          deleteRecursive(childId);
+        }
         updatedNodes.delete(id);
       }
     };
     deleteRecursive(nodeId);
 
     // 順序を再計算
-    const reordered = reorderChildren(updatedNodes, node.parentId);
+    const reordered = reorderChildren(updatedNodes, parentId);
 
     set({
       nodes: reordered,
@@ -223,44 +253,87 @@ export const useBuilderStore = create<BuilderStore>((set, get) => ({
     }
 
     const node = nodes.get(nodeId);
-    if (!node) return;
+    if (!node) {
+      console.error(`Node ${nodeId} not found`);
+      return;
+    }
+
+    const oldParentId = node.parentId;
+
+    // 同じ位置への移動はスキップ
+    if (oldParentId === newParentId) {
+      const siblings = Array.from(nodes.values())
+        .filter((n) => n.parentId === oldParentId)
+        .sort((a, b) => a.order - b.order);
+      const currentIndex = siblings.findIndex((n) => n.id === nodeId);
+      if (currentIndex === newIndex) {
+        return; // 同じ位置なので何もしない
+      }
+    }
 
     const updatedNodes = new Map(nodes);
 
-    // 古い親から削除
-    if (node.parentId) {
-      const oldParent = updatedNodes.get(node.parentId);
-      if (oldParent) {
-        updatedNodes.set(node.parentId, {
-          ...oldParent,
-          children: oldParent.children.filter((id) => id !== nodeId),
-        });
-      }
-    }
-
-    // 新しい親に追加
-    if (newParentId) {
-      const newParent = updatedNodes.get(newParentId);
-      if (newParent) {
-        const newChildren = [...newParent.children];
-        newChildren.splice(newIndex, 0, nodeId);
-        updatedNodes.set(newParentId, {
-          ...newParent,
-          children: newChildren,
-        });
-      }
-    }
-
-    // ノード自体を更新
+    // 1. ノード自体のparentIdを更新（これにより、reorderChildrenが正しく動作する）
     updatedNodes.set(nodeId, {
       ...node,
       parentId: newParentId,
       order: newIndex,
     });
 
-    // 順序を再計算
-    let reordered = reorderChildren(updatedNodes, node.parentId);
-    reordered = reorderChildren(reordered, newParentId);
+    // 2. 順序を再計算（parentIdベースで正しいchildren配列が再構築される）
+    let reordered = updatedNodes;
+
+    // 古い親の子の順序を再計算（移動したノードはもうparentId !== oldParentIdなので除外される）
+    if (oldParentId !== null && oldParentId !== newParentId) {
+      reordered = reorderChildren(reordered, oldParentId);
+    }
+
+    // 新しい親の子の順序を再計算（移動したノードがparentId === newParentIdなので含まれる）
+    if (newParentId !== null) {
+      reordered = reorderChildren(reordered, newParentId);
+    }
+
+    // ルートレベルの順序も再計算（どちらかがnullの場合）
+    if (oldParentId === null || newParentId === null) {
+      reordered = reorderChildren(reordered, null);
+    }
+
+    // 同じ親内での移動の場合は、再度並び替え
+    if (oldParentId === newParentId && newParentId !== null) {
+      reordered = reorderChildren(reordered, newParentId);
+    }
+
+    // 3. 整合性チェック（開発環境のみ）
+    if (process.env.NODE_ENV === "development") {
+      // ノードが存在することを確認
+      const movedNode = reordered.get(nodeId);
+      if (!movedNode) {
+        console.error(`CRITICAL: Node ${nodeId} disappeared after move`);
+        return; // 状態を更新しない
+      }
+
+      // 親のchildren配列に含まれているか確認
+      if (newParentId !== null) {
+        const parent = reordered.get(newParentId);
+        if (parent && !parent.children.includes(nodeId)) {
+          console.error(
+            `CRITICAL: Node ${nodeId} not in parent's children array`,
+          );
+          return; // 状態を更新しない
+        }
+      }
+
+      // 古い親のchildren配列から削除されているか確認
+      if (oldParentId !== null && oldParentId !== newParentId) {
+        const oldParent = reordered.get(oldParentId);
+        if (oldParent?.children.includes(nodeId)) {
+          console.error(
+            `CRITICAL: Node ${nodeId} still in old parent's children array`,
+          );
+          return; // 状態を更新しない
+        }
+      }
+    }
 
     set({ nodes: reordered });
   },

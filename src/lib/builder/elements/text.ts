@@ -11,7 +11,7 @@ const textPropsSchema = z.object({
   // タイポグラフィ
   fontSize: z.string().default("1rem"),
   fontWeight: z.enum(["300", "400", "500", "600", "700", "800"]).default("400"),
-  lineHeight: z.number().default(1.5),
+  lineHeight: z.string().default("1.5"),
   textAlign: z.enum(["left", "center", "right", "justify"]).default("left"),
   color: z.string().default("#000000"),
 
@@ -73,10 +73,13 @@ export const textElement: ElementDefinition<TextProps> = {
         ],
       },
       {
-        type: "number",
+        type: "size",
         name: "lineHeight",
         label: "行の高さ",
         responsive: true,
+        defaultUnit: "unitless",
+        units: ["unitless"],
+        presets: [{ label: "Normal", value: "normal" }],
         min: 0,
         step: 0.1,
       },

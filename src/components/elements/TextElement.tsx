@@ -11,6 +11,8 @@ export const TextElement: FC<TextProps> = ({
   padding,
   margin,
 }) => {
+  const isEmpty = !content || content.trim() === "";
+
   return (
     <p
       style={{
@@ -18,13 +20,16 @@ export const TextElement: FC<TextProps> = ({
         fontWeight,
         lineHeight,
         textAlign,
-        color,
+        color: isEmpty ? "#94a3b8" : color,
         padding,
         margin,
         whiteSpace: "pre-wrap",
+        fontStyle: isEmpty ? "italic" : "normal",
+        opacity: isEmpty ? 0.6 : 1,
+        minHeight: isEmpty ? "1.5em" : undefined,
       }}
     >
-      {content}
+      {isEmpty ? "テキストを入力してください" : content}
     </p>
   );
 };
