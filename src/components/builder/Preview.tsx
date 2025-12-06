@@ -3,6 +3,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { memo, Suspense, useMemo } from "react";
 import { DropIndicator } from "@/components/builder/DropIndicator";
+import { IframePreview } from "@/components/builder/IframePreview";
 import { Button } from "@/components/ui/button";
 import { defaultBreakpoints } from "@/lib/builder/breakpoints/config";
 import { resolveNodeProps } from "@/lib/builder/breakpoints/resolver";
@@ -68,59 +69,66 @@ export const Preview = () => {
 
       {/* プレビューエリア（スクロール可能） */}
       <div className="flex-1 overflow-y-auto">
-        <div className="flex min-h-full items-start justify-center p-4">
+        <div className="flex h-full items-start justify-center p-4">
           {/* プレビューコンテナ（ブレークポイントに応じて幅が変わる） */}
-          <section
-            ref={setNodeRef}
-            className="min-h-full w-full bg-background shadow-lg transition-all duration-300"
-            style={{
-              maxWidth: previewWidth,
-            }}
-            aria-label="プレビューエリア"
-            onClick={(e) => {
-              // 背景クリック時は選択解除
-              if (e.target === e.currentTarget) {
-                selectNode(null);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                selectNode(null);
-              }
-            }}
+          <div
+            className="h-full w-full shadow-lg"
+            style={{ maxWidth: previewWidth }}
           >
-            <div className="p-4">
-              {rootNodeIds.length === 0 ? (
-                <div className="flex h-full min-h-[400px] items-center justify-center text-muted-foreground">
-                  エレメントをドラッグ&ドロップして追加してください
+            <IframePreview width={previewWidth}>
+              <section
+                ref={setNodeRef}
+                className="min-h-full w-full bg-white"
+                aria-label="プレビューエリア"
+                onClick={(e) => {
+                  // 背景クリック時は選択解除
+                  if (e.target === e.currentTarget) {
+                    selectNode(null);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    selectNode(null);
+                  }
+                }}
+              >
+                <div className="p-4">
+                  {rootNodeIds.length === 0 ? (
+                    <div
+                      className="flex h-full min-h-[400px] items-center justify-center"
+                      style={{ color: "#666" }}
+                    >
+                      エレメントをドラッグ&ドロップして追加してください
+                    </div>
+                  ) : (
+                    rootNodeIds.map((nodeId, index) => (
+                      <div key={nodeId}>
+                        <DropIndicator
+                          parentId={null}
+                          index={index}
+                          position="before"
+                        />
+                        <PreviewNode
+                          nodeId={nodeId}
+                          nodes={nodes}
+                          currentBreakpoint={currentBreakpoint}
+                          selectedNodeId={selectedNodeId}
+                          onSelect={selectNode}
+                        />
+                        {index === rootNodeIds.length - 1 && (
+                          <DropIndicator
+                            parentId={null}
+                            index={index + 1}
+                            position="after"
+                          />
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
-              ) : (
-                rootNodeIds.map((nodeId, index) => (
-                  <div key={nodeId}>
-                    <DropIndicator
-                      parentId={null}
-                      index={index}
-                      position="before"
-                    />
-                    <PreviewNode
-                      nodeId={nodeId}
-                      nodes={nodes}
-                      currentBreakpoint={currentBreakpoint}
-                      selectedNodeId={selectedNodeId}
-                      onSelect={selectNode}
-                    />
-                    {index === rootNodeIds.length - 1 && (
-                      <DropIndicator
-                        parentId={null}
-                        index={index + 1}
-                        position="after"
-                      />
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+              </section>
+            </IframePreview>
+          </div>
         </div>
       </div>
     </div>
@@ -201,10 +209,12 @@ const PreviewNode = memo(
         }}
         {...listeners}
         {...attributes}
-        className={`relative w-full transition-all ${
-          isSelected ? "ring-2 ring-primary ring-offset-2" : ""
-        } ${isOver ? "bg-primary/10" : ""} ${isDragging ? "opacity-50" : ""}`}
+        className="relative w-full transition-all"
         style={{
+          outline: isSelected ? "2px solid #0066ff" : "none",
+          outlineOffset: isSelected ? "2px" : "0",
+          backgroundColor: isOver ? "rgba(0, 102, 255, 0.1)" : "transparent",
+          opacity: isDragging ? 0.5 : 1,
           cursor: "pointer",
         }}
         role="button"

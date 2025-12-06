@@ -28,9 +28,12 @@ export const DropIndicator = ({
   return (
     <div
       ref={setNodeRef}
-      className={`h-1 w-full transition-all ${
-        isOver ? "h-2 bg-primary/50" : "bg-transparent"
-      }`}
+      style={{
+        height: isOver ? "8px" : "4px",
+        width: "100%",
+        backgroundColor: isOver ? "rgba(0, 102, 255, 0.5)" : "transparent",
+        transition: "all 0.2s",
+      }}
     />
   );
 };

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  closestCenter,
   DndContext,
   type DragEndEvent,
   DragOverlay,
@@ -14,6 +13,7 @@ import { ElementPalette } from "@/components/builder/ElementPalette";
 import { Preview } from "@/components/builder/Preview";
 import { PropertyEditor } from "@/components/builder/PropertyEditor";
 import { getElement } from "@/lib/builder/elements/registry";
+import { iframeAwareCollisionDetection } from "@/lib/builder/iframe-collision";
 import { isDescendantOf } from "@/lib/builder/nodes/tree";
 import { useBuilderStore } from "@/lib/builder/store/useBuilderStore";
 import type { DraggableElement, DraggableNode } from "@/types";
@@ -126,7 +126,7 @@ export default function EditorPage() {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={iframeAwareCollisionDetection}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
@@ -148,7 +148,12 @@ export default function EditorPage() {
         </aside>
       </div>
 
-      <DragOverlay>
+      <DragOverlay
+        dropAnimation={{
+          duration: 200,
+          easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+        }}
+      >
         {activeId && activeData ? (
           <div className="rounded-md border-2 border-primary bg-card p-3 shadow-xl opacity-90">
             {activeData.type === "element" ? (
