@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, Children } from "react";
+import { Children, type FC, type ReactNode } from "react";
 import type { ContainerProps } from "@/lib/builder/elements/container";
 
 interface ContainerElementProps extends ContainerProps {
